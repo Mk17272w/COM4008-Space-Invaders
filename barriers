@@ -1,0 +1,64 @@
+
+import pygame
+
+
+class BarrierCell(pygame.sprite.Sprite):
+    def __init__(self, x, y, size=8):
+        super().__init__()
+
+        self.image = pygame.Surface((size, size))
+        self.image.fill((0, 255, 0))
+
+        self.rect = self.image.get_rect(topleft=(x, y))
+
+
+class BarrierField:
+    def __init__(self):
+        self.cells = pygame.sprite.Group()
+
+        # 1 = solid cell, 0 = empty space
+        self.shape = [
+            [0, 1, 1, 1, 1, 1, 1, 0],
+            [1, 1, 1, 1, 1, 1, 1, 1],
+            [1, 1, 1, 1, 1, 1, 1, 1],
+            [1, 1, 1, 1, 1, 1, 1, 1],
+            [1, 1, 1, 0, 0, 1, 1, 1]
+        ]
+
+        self.create_barrier(150, 430)
+        self.create_barrier(300, 430)
+        self.create_barrier(450, 430)
+        self.create_barrier(600, 430)
+
+    def create_barrier(self, start_x, start_y):
+        cell_size = 8
+
+        for row_index, row in enumerate(self.shape):
+            for col_index, cell in enumerate(row):
+
+                if cell == 1:
+                    x = start_x + col_index * cell_size
+                    y = start_y + row_index * cell_size
+
+                    self.cells.add(BarrierCell(x, y, cell_size))
+
+    def check_collisions(self, player_bullets, alien_bullets):
+
+        # Player bullets damage barriers
+        pygame.sprite.groupcollide(
+            player_bullets,
+            self.cells,
+            True,
+            True
+        )
+
+        # Alien bullets damage barriers
+        pygame.sprite.groupcollide(
+            alien_bullets,
+            self.cells,
+            True,
+            True
+        )
+
+    def draw(self, screen):
+        self.cells.draw(screen)
