@@ -1,0 +1,52 @@
+
+import pygame
+import random
+
+
+class Projectile(pygame.sprite.Sprite):
+    def __init__(self, x, y, speed, direction, colour):
+        super().__init__()
+
+        self.image = pygame.Surface((5, 15))
+        self.image.fill(colour)
+
+        self.rect = self.image.get_rect(center=(x, y))
+
+        self.speed = speed
+        self.direction = direction
+
+    def update(self):
+        self.rect.y += self.speed * self.direction
+
+        # Remove bullets once they leave the screen
+        if self.rect.bottom < 0 or self.rect.top > 600:
+            self.kill()
+
+
+def fire_player_bullet(player, bullet_group):
+    bullet = Projectile(
+        player.rect.centerx,
+        player.rect.top,
+        7,
+        -1,
+        (255, 255, 255)
+    )
+
+    bullet_group.add(bullet)
+
+
+def fire_alien_bullet(aliens, bullet_group):
+    if len(aliens) == 0:
+        return
+
+    alien = random.choice(list(aliens))
+
+    bullet = Projectile(
+        alien.rect.centerx,
+        alien.rect.bottom,
+        5,
+        1,
+        (255, 0, 0)
+    )
+
+    bullet_group.add(bullet)
