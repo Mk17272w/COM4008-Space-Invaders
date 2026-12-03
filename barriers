@@ -8,7 +8,6 @@ class BarrierCell(pygame.sprite.Sprite):
 
         self.image = pygame.Surface((size, size))
         self.image.fill((0, 255, 0))
-
         self.rect = self.image.get_rect(topleft=(x, y))
 
 
@@ -40,11 +39,12 @@ class BarrierField:
                     x = start_x + col_index * cell_size
                     y = start_y + row_index * cell_size
 
-                    self.cells.add(BarrierCell(x, y, cell_size))
+                    self.cells.add(
+                        BarrierCell(x, y, cell_size)
+                    )
 
     def check_collisions(self, player_bullets, alien_bullets):
 
-        # Player bullets damage barriers
         pygame.sprite.groupcollide(
             player_bullets,
             self.cells,
@@ -52,7 +52,6 @@ class BarrierField:
             True
         )
 
-        # Alien bullets damage barriers
         pygame.sprite.groupcollide(
             alien_bullets,
             self.cells,
@@ -62,3 +61,30 @@ class BarrierField:
 
     def draw(self, screen):
         self.cells.draw(screen)
+
+
+# Standalone test
+if __name__ == "__main__":
+    pygame.init()
+
+    screen = pygame.display.set_mode((800, 600))
+    pygame.display.set_caption("Barrier Test")
+
+    clock = pygame.time.Clock()
+    barriers = BarrierField()
+
+    running = True
+
+    while running:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+
+        screen.fill((0, 0, 0))
+
+        barriers.draw(screen)
+
+        pygame.display.flip()
+        clock.tick(60)
+
+    pygame.quit()
