@@ -26,7 +26,8 @@ while running:
     # Right controls 
     if keys[pygame.K_d] or keys[pygame.K_RIGHT]:
         player_x += player_speed
-       
+
+    #Player border 
     if player_x <0:
         player_x = 0
         
