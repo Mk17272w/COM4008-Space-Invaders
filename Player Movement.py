@@ -2,7 +2,7 @@ import pygame
 pygame.init()
 
 #Screen 
-Screen= pygame.display.set_mode((800, 600))
+screen= pygame.display.set_mode((800, 600))
 pygame.display.set_caption("Space invader")
 
 #Player
@@ -34,9 +34,9 @@ while running:
     if player_x > 736:  
         player_x = 736
 
-    Screen.fill((0,0,0))
+    screen.fill((0,0,0))
 
-    pygame.draw.rect(Screen, (255, 255, 255,), (player_x, player_y), 64,64))
+    pygame.draw.rect(screen, (255, 255, 255,), (player_x, player_y, 64,64))
 
     pygame.display.update()
     clock.tick(60)
