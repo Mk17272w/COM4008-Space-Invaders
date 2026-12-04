@@ -1,34 +1,93 @@
 
 import pygame
-from projectile import Projectile
 
-pygame.init()
+from projectiles import (
+    fire_player_bullet,
+    update_alien_shooting,
+    check_bullets_hit_aliens,
+    check_bullets_hit_player,
+)
+from barriers import BarrierField
 
-screen = pygame.display.set_mode((800, 600))
-pygame.display.set_caption("Shooting Test")
 
-clock = pygame.time.Clock()
-bullets = pygame.sprite.Group()
+# TEST ONLY: a simple alien with a .rect (Sprite style)
+class TestAlien(pygame.sprite.Sprite):
+    def __init__(self, x, y):
+        super().__init__()
+        self.image = pygame.Surface((40, 30))
+        self.image.fill((180, 0, 255))
+        self.rect = self.image.get_rect(topleft=(x, y))
 
-# White player bullet
-bullets.add(Projectile(400, 500, 7, -1, (255, 255, 255)))
 
-# Red alien bullet
-bullets.add(Projectile(300, 100, 5, 1, (255, 0, 0)))
+if __name__ == "__main__":
+    pygame.init()
 
-running = True
+    screen = pygame.display.set_mode((800, 600))
+    pygame.display.set_caption("Shooting Test")
+    font = pygame.font.Font(None, 36)
+    clock = pygame.time.Clock()
 
-while running:
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT:
-            running = False
+    # Player - same variables as the movement code
+    player_x = 370
+    player_y = 500
+    player_speed = 5
+    player_lives = 3
+    score = 0
 
-    bullets.update()
+    # Two rows of test aliens
+    aliens = pygame.sprite.Group()
+    for row in range(2):
+        for col in range(8):
+            aliens.add(TestAlien(100 + col * 80, 60 + row * 50))
 
-    screen.fill((0, 0, 0))
-    bullets.draw(screen)
+    player_bullets = pygame.sprite.Group()
+    alien_bullets = pygame.sprite.Group()
+    barriers = BarrierField()
+    alien_shot_timer = 0
 
-    pygame.display.flip()
-    clock.tick(60)
+    running = True
+    while running:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
 
-pygame.quit()
+            # KEYDOWN = one bullet per key press (holding SPACE does not spam)
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
+                fire_player_bullet(player_x, player_y, player_bullets)
+
+        keys = pygame.key.get_pressed()
+        if keys[pygame.K_a] or keys[pygame.K_LEFT]:
+            player_x -= player_speed
+        if keys[pygame.K_d] or keys[pygame.K_RIGHT]:
+            player_x += player_speed
+        if player_x < 0:
+            player_x = 0
+        if player_x > 736:
+            player_x = 736
+
+        # Aliens shoot
+        alien_shot_timer = update_alien_shooting(aliens, alien_bullets, alien_shot_timer)
+
+        # Move bullets
+        player_bullets.update()
+        alien_bullets.update()
+
+        # Collisions
+        barriers.check_collisions(player_bullets, alien_bullets)
+        score += check_bullets_hit_aliens(player_bullets, aliens) * 10
+        if check_bullets_hit_player(alien_bullets, player_x, player_y):
+            player_lives -= 1
+            print("Player hit! Lives left:", player_lives)
+
+        # Draw
+        screen.fill((0, 0, 0))
+        barriers.draw(screen)
+        aliens.draw(screen)
+        player_bullets.draw(screen)
+        alien_bullets.draw(screen)
+        pygame.draw.rect(screen, (255, 255, 255), (player_x, player_y, 64, 64))
+        screen.blit(font.render(f"Lives: {player_lives}   Score: {score}", True, (255, 255, 255)), (10, 10))
+
+        pygame.display.flip()
+        clock.tick(60)
+
