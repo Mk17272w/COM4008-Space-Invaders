@@ -4,7 +4,7 @@ pygame.init()
 #Screen 
 screen= pygame.display.set_mode((800, 600))
 pygame.display.set_caption("Space invader")
-
+font = pygame.font.Font(None. 36)
 #Player
 player_lives = 3
 player_x = 370
@@ -39,6 +39,10 @@ while running:
 
     pygame.draw.rect(screen, (255, 255, 255,), (player_x, player_y, 64,64))
 
+    #display for player health
+    lives_text = font.render(f"Lives: {player_lives}", True, (255, 255, 255))
+    screen .blit(lives_text, (10, 10))
+    
     pygame.display.update()
     clock.tick(60)
 
