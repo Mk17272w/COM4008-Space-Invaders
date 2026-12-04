@@ -1,50 +1,169 @@
-
 import pygame
 import random
 
 
+# ------------------------------------------------------------
+# [NEW] Settings kept in one place so they are easy to change
+# ------------------------------------------------------------
+SCREEN_WIDTH = 800
+SCREEN_HEIGHT = 600
+
+# The player is drawn as a 64 x 64 rectangle in the main game
+PLAYER_WIDTH = 64
+PLAYER_HEIGHT = 64
+
+WHITE = (255, 255, 255)
+RED = (255, 0, 0)
+
+PLAYER_BULLET_SPEED = 7     # pixels moved each frame
+ALIEN_BULLET_SPEED = 5
+
+MAX_PLAYER_BULLETS = 3      # how many player bullets can be on screen at once
+MAX_ALIEN_BULLETS = 5       # how many alien bullets can be on screen at once
+ALIEN_FIRE_DELAY = 60       # frames between alien shots (60 frames = 1 second)
+
+
+# ------------------------------------------------------------
+# [EXISTING] Projectile class  (only the screen height line changed)
+# ------------------------------------------------------------
 class Projectile(pygame.sprite.Sprite):
     def __init__(self, x, y, speed, direction, colour):
         super().__init__()
 
+        # A small 5 x 15 rectangle filled with the bullet colour
         self.image = pygame.Surface((5, 15))
         self.image.fill(colour)
 
+        # (x, y) is the CENTRE of the bullet
         self.rect = self.image.get_rect(center=(x, y))
         self.speed = speed
-        self.direction = direction
+        self.direction = direction      # -1 = up, 1 = down
 
     def update(self):
+        # Move the bullet up or down
         self.rect.y += self.speed * self.direction
 
-        if self.rect.bottom < 0 or self.rect.top > 600:
+        # [MODIFIED] uses SCREEN_HEIGHT instead of the number 600
+        # Remove the bullet once it has completely left the screen
+        if self.rect.bottom < 0 or self.rect.top > SCREEN_HEIGHT:
             self.kill()
 
 
-def fire_player_bullet(player, bullet_group):
+# ------------------------------------------------------------
+# [MODIFIED] Player shooting
+# Before: fire_player_bullet(player, bullet_group) needed player.rect
+# Now:    it takes player_x and player_y, which is how the
+#         movement code stores the player's position.
+# ------------------------------------------------------------
+def fire_player_bullet(player_x, player_y, bullet_group):
+    # [NEW] Stop the player filling the screen with bullets
+    if len(bullet_group) >= MAX_PLAYER_BULLETS:
+        return False
+
+    # player_x is the LEFT edge of the player, so add half the
+    # width to get the centre of the player
+    centre_x = player_x + PLAYER_WIDTH // 2
+
     bullet = Projectile(
-        player.rect.centerx,
-        player.rect.top,
-        7,
-        -1,
-        (255, 255, 255)
+        centre_x,
+        player_y,           # the top edge of the player
+        PLAYER_BULLET_SPEED,
+        -1,                 # -1 = move up
+        WHITE
     )
 
     bullet_group.add(bullet)
+    return True
 
 
+# ------------------------------------------------------------
+# [NEW] Get a rectangle for any alien
+# The alien code may give each alien a .rect (like a Sprite),
+# or separate x, y, width and height values (like the Boss class).
+# This function works with both, so the rest of my code does not
+# need to know which one my friend used.
+# ------------------------------------------------------------
+def get_alien_rect(alien):
+    if hasattr(alien, "rect"):
+        return alien.rect
+
+    return pygame.Rect(alien.x, alien.y, alien.width, alien.height)
+
+
+# ------------------------------------------------------------
+# [MODIFIED] Alien shooting
+# Now uses get_alien_rect() so it works with either alien format.
+# 'aliens' can be a list or a pygame sprite Group of LIVING aliens.
+# ------------------------------------------------------------
 def fire_alien_bullet(aliens, bullet_group):
     if len(aliens) == 0:
-        return
+        return False
 
+    # Pick one living alien at random
     alien = random.choice(list(aliens))
+    alien_rect = get_alien_rect(alien)
 
     bullet = Projectile(
-        alien.rect.centerx,
-        alien.rect.bottom,
-        5,
-        1,
-        (255, 0, 0)
+        alien_rect.centerx,
+        alien_rect.bottom,      # fire from the bottom of the alien
+        ALIEN_BULLET_SPEED,
+        1,                      # 1 = move down
+        RED
     )
 
     bullet_group.add(bullet)
+    return True
+
+
+# ------------------------------------------------------------
+# [NEW] Decide WHEN aliens shoot
+# Call this once every frame. It counts frames and makes an alien
+# shoot every ALIEN_FIRE_DELAY frames.
+# It returns the updated counter, so the main loop must store it:
+#     alien_shot_timer = update_alien_shooting(aliens, alien_bullets, alien_shot_timer)
+# ------------------------------------------------------------
+def update_alien_shooting(aliens, bullet_group, frame_counter):
+    frame_counter += 1
+
+    if frame_counter >= ALIEN_FIRE_DELAY:
+        if len(bullet_group) < MAX_ALIEN_BULLETS:
+            fire_alien_bullet(aliens, bullet_group)
+        frame_counter = 0
+
+    return frame_counter
+
+
+# ------------------------------------------------------------
+# [NEW] Player bullets hitting aliens
+# Removes the bullet and the alien it hit.
+# Returns how many aliens were hit, so the main loop can add score.
+# ------------------------------------------------------------
+def check_bullets_hit_aliens(player_bullets, aliens):
+    hits = 0
+
+    # list(...) makes a copy, so it is safe to remove things while looping
+    for bullet in list(player_bullets):
+        for alien in list(aliens):
+            if bullet.rect.colliderect(get_alien_rect(alien)):
+                bullet.kill()
+                aliens.remove(alien)    # works for a list AND a sprite Group
+                hits += 1
+                break                   # this bullet is gone, check the next one
+
+    return hits
+
+
+# ------------------------------------------------------------
+# [NEW] Alien bullets hitting the player
+# Returns True if the player was hit, so the main loop can
+# take away a life.
+# ------------------------------------------------------------
+def check_bullets_hit_player(alien_bullets, player_x, player_y):
+    player_rect = pygame.Rect(player_x, player_y, PLAYER_WIDTH, PLAYER_HEIGHT)
+
+    for bullet in list(alien_bullets):
+        if bullet.rect.colliderect(player_rect):
+            bullet.kill()
+            return True
+
+    return False
