@@ -28,7 +28,7 @@ while running:
         if keys[pygame.K_d] or keys[pygame.K_RIGHT]:    
             player_x += player_speed
 
-    # Fire bullet if SPACE key pressed
+    # Fire PLAYER bullet if SPACE key pressed
 
     # Move player bullets
 
