@@ -1,0 +1,122 @@
+"""
+integration_test.py  -  Shows how shooting + barriers plug into the main game loop
+
+This is a COPY of "Player Movement.py" (my friend's code) with my
+shooting and barrier lines added. His original file has NOT been changed.
+
+Every line I added is marked with   # >>> ADDED (shooting/barriers)
+Everything else is exactly my friend's code.
+
+When my friend builds the final main game, he can copy the ADDED lines
+into his loop at the same places, and replace the TEST aliens with his
+real aliens.
+"""
+
+import pygame
+pygame.init()
+
+# >>> ADDED (shooting/barriers) - imports
+from projectiles import (
+    fire_player_bullet,
+    update_alien_shooting,
+    check_bullets_hit_aliens,
+    check_bullets_hit_player,
+)
+from barriers import BarrierField
+from shooting import TestAlien      # TEST ONLY - replace with real aliens
+
+# Screen
+screen = pygame.display.set_mode((800, 600))
+pygame.display.set_caption("Space invader")
+font = pygame.font.Font(None, 36)
+
+# Player
+player_lives = 3
+player_x = 370
+player_y = 500
+player_speed = 5
+
+# >>> ADDED (shooting/barriers) - set up before the loop
+player_bullets = pygame.sprite.Group()
+alien_bullets = pygame.sprite.Group()
+barriers = BarrierField()
+alien_shot_timer = 0
+score = 0
+
+# >>> ADDED - TEST ONLY aliens. Replace with my friend's alien list/group.
+aliens = pygame.sprite.Group()
+for row in range(2):
+    for col in range(8):
+        aliens.add(TestAlien(100 + col * 80, 60 + row * 50))
+
+clock = pygame.time.Clock()
+
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+        # >>> ADDED (shooting/barriers) - SPACE fires one bullet per press
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
+            fire_player_bullet(player_x, player_y, player_bullets)
+
+    # Check keys
+    keys = pygame.key.get_pressed()
+
+    # Left controls
+    if keys[pygame.K_a] or keys[pygame.K_LEFT]:
+        player_x -= player_speed
+
+    # Right controls
+    if keys[pygame.K_d] or keys[pygame.K_RIGHT]:
+        player_x += player_speed
+
+    # Player border
+    if player_x < 0:
+        player_x = 0
+
+    if player_x > 736:
+        player_x = 736
+
+    # >>> ADDED (shooting/barriers) - aliens shoot, bullets move, collisions
+    alien_shot_timer = update_alien_shooting(aliens, alien_bullets, alien_shot_timer)
+    player_bullets.update()
+    alien_bullets.update()
+    barriers.check_collisions(player_bullets, alien_bullets)
+    score += check_bullets_hit_aliens(player_bullets, aliens) * 10
+    if check_bullets_hit_player(alien_bullets, player_x, player_y):
+        player_lives -= 1
+    if player_lives <= 0:
+        running = False     # simple game over for testing
+
+    screen.fill((0, 0, 0))
+
+    # >>> ADDED (shooting/barriers) - draw after fill, before the player
+    barriers.draw(screen)
+    aliens.draw(screen)     # TEST ONLY - my friend draws the real aliens
+    player_bullets.draw(screen)
+    alien_bullets.draw(screen)
+
+    pygame.draw.rect(
+        screen,
+        (255, 255, 255),
+        (player_x, player_y, 64, 64)
+    )
+
+    # Display player health
+    lives_text = font.render(
+        f"Lives: {player_lives}",
+        True,
+        (255, 255, 255)
+    )
+    screen.blit(lives_text, (10, 10))
+
+    # >>> ADDED (shooting/barriers) - score display
+    score_text = font.render(f"Score: {score}", True, (255, 255, 255))
+    screen.blit(score_text, (650, 10))
+
+    pygame.display.update()
+    clock.tick(60)
+
+pygame.quit()
