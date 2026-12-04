@@ -6,6 +6,7 @@ screen= pygame.display.set_mode((800, 600))
 pygame.display.set_caption("Space invader")
 
 #Player
+player_lives = 3
 player_x = 370
 player_y = 500
 player_speed = 5
