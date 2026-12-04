@@ -1,2 +1,15 @@
 import pygame 
 pygame.init()
+
+#Screen 
+screen= pygame.display.set_mode((800, 600))
+pygame.display.set_caption("Space invader")
+
+#Player sprite
+player_image = pygame.image.load("play.png").convert_alpha()
+player_image = pygame.transform.scale(player_image, (100, 100))
+
+
+
+
+
