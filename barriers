@@ -1,7 +1,7 @@
-
 import pygame
 
 
+# [EXISTING] One small green square of a barrier
 class BarrierCell(pygame.sprite.Sprite):
     def __init__(self, x, y, size=8):
         super().__init__()
@@ -11,6 +11,7 @@ class BarrierCell(pygame.sprite.Sprite):
         self.rect = self.image.get_rect(topleft=(x, y))
 
 
+# [EXISTING] All four barriers, stored in one sprite group
 class BarrierField:
     def __init__(self):
         self.cells = pygame.sprite.Group()
@@ -24,6 +25,9 @@ class BarrierField:
             [1, 1, 1, 0, 0, 1, 1, 1]
         ]
 
+        # Each barrier is 8 cells x 8 pixels = 64 pixels wide and
+        # 5 cells x 8 pixels = 40 pixels tall (y = 430 to 470).
+        # The player is at y = 500, so the barriers sit just above it.
         self.create_barrier(150, 430)
         self.create_barrier(300, 430)
         self.create_barrier(450, 430)
@@ -32,6 +36,7 @@ class BarrierField:
     def create_barrier(self, start_x, start_y):
         cell_size = 8
 
+        # Go through the 2D list row by row, column by column
         for row_index, row in enumerate(self.shape):
             for col_index, cell in enumerate(row):
 
@@ -44,7 +49,7 @@ class BarrierField:
                     )
 
     def check_collisions(self, player_bullets, alien_bullets):
-
+        # True, True = remove BOTH the bullet and the barrier cell it hit
         pygame.sprite.groupcollide(
             player_bullets,
             self.cells,
@@ -63,15 +68,26 @@ class BarrierField:
         self.cells.draw(screen)
 
 
-# Standalone test
+# ------------------------------------------------------------
+# [MODIFIED] Standalone test - only runs when this file is run directly.
+# Before: it only drew the barriers.
+# Now:    it also lets you shoot them, to test barrier destruction.
+#   SPACE        = white player bullet going UP from the mouse position
+#   A            = red alien bullet going DOWN from the mouse position
+# ------------------------------------------------------------
 if __name__ == "__main__":
+    from projectiles import Projectile
+
     pygame.init()
 
     screen = pygame.display.set_mode((800, 600))
-    pygame.display.set_caption("Barrier Test")
+    pygame.display.set_caption("Barrier Test - SPACE = shoot up, A = shoot down")
 
     clock = pygame.time.Clock()
     barriers = BarrierField()
+
+    player_bullets = pygame.sprite.Group()
+    alien_bullets = pygame.sprite.Group()
 
     running = True
 
@@ -80,11 +96,24 @@ if __name__ == "__main__":
             if event.type == pygame.QUIT:
                 running = False
 
-        screen.fill((0, 0, 0))
+            if event.type == pygame.KEYDOWN:
+                mouse_x, mouse_y = pygame.mouse.get_pos()
 
+                if event.key == pygame.K_SPACE:
+                    player_bullets.add(Projectile(mouse_x, mouse_y, 7, -1, (255, 255, 255)))
+
+                if event.key == pygame.K_a:
+                    alien_bullets.add(Projectile(mouse_x, mouse_y, 5, 1, (255, 0, 0)))
+
+        player_bullets.update()
+        alien_bullets.update()
+        barriers.check_collisions(player_bullets, alien_bullets)
+
+        screen.fill((0, 0, 0))
         barriers.draw(screen)
+        player_bullets.draw(screen)
+        alien_bullets.draw(screen)
 
         pygame.display.flip()
         clock.tick(60)
 
-    pygame.quit()
