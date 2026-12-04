@@ -1,2 +1,2 @@
-impoort pygame 
+import pygame 
 pygame.init()
