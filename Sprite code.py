@@ -9,11 +9,6 @@ pygame.display.set_caption("Space invader")
 player_image = pygame.image.load("play.png").convert_alpha()
 player_image = pygame.transform.scale(player_image, (100, 100))
 
-#player pposition and speed
-player_x = 370
-player_y = 500
-player_speed = 5
-
 clock = pygame.time.Clock()
 
 running = True
