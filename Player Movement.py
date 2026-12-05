@@ -5,15 +5,20 @@ pygame.init()
 screen= pygame.display.set_mode((800, 600))
 pygame.display.set_caption("Space invader")
 font = pygame.font.Font(None, 36)
+
+#player sprite
+
 #Player
 player_lives = 3
 player_x = 370
 player_y = 500
 player_speed = 5
 
+#player respawn
 spawn_x = 370
 spawn_y = 500
 player_invulnerable = False
+respawn_timer = 0
 
 clock = pygame.time.Clock()
 
@@ -22,11 +27,9 @@ while running:
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
-
-        if event.type == pygame.KEYDWON:
-            running = False
-        if event.key == pygame.KEYDOWN:
-            print(event.key) #death test for the player
+            
+        if event.type == pygame.KEYDOWN:
+            print(event.key) #death test for the player + check if keys are registering
 
             if event.key == pygame.K_k:
                 player_lives -= 1
