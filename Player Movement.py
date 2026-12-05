@@ -11,6 +11,10 @@ player_x = 370
 player_y = 500
 player_speed = 5
 
+spawn_x = 370
+spawn_y = 500
+player_invulnerable = False
+
 clock = pygame.time.Clock()
 
 running = True
@@ -19,6 +23,22 @@ while running:
         if event.type == pygame.QUIT:
             running = False
 
+        if event.type == pygame.KEYDWON:
+            running = False
+        if event.key == pygame.KEYDOWN:
+            print(event.key) #death test for the player
+
+            if event.key == pygame.K_k:
+                player_lives -= 1
+
+                if player_lives > 0: # spawn coordniates upon death
+                    player_x = spawn_x
+                    player_y = spawn_y
+
+                    player_invulnerable = True
+                    respawn_timer = 120 # 2s on immmunity 
+                else:
+                    running = False # game ends upon player death
     # Check keys
     keys = pygame.key.get_pressed()
     # Left controls 
